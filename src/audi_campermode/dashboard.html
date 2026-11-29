@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Audi · Camper mode</title>
+<style>
+:root{--ink:#202f39;--paper:#edf1f2;--panel:#fff;--muted:#5a6b76;--blue:#25617b;--line:#c7d1d7;--stop:#a03937}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif}main{max-width:1020px;margin:auto;padding:44px 26px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:24px}h1{font:500 34px/1.2 "Avenir Next",sans-serif;margin:5px 0}h2{font-size:20px;margin-top:0}.eyebrow,.meta{font:12px/1.5 Menlo,monospace;letter-spacing:.06em;color:var(--muted)}.badge{border:1px solid var(--line);padding:8px 14px;border-radius:20px;font-size:13px}section{margin-top:26px;background:var(--panel);padding:28px;border-radius:12px}.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}.grid section{margin-top:24px}.process{display:flex;gap:8px;align-items:center;margin:22px 0}.step{padding:14px 8px;flex:1;background:var(--paper);border-bottom:3px solid var(--line);font-size:13px;text-align:center}.step.current{border-color:var(--blue);background:#e4f0f5;color:#164c65}.state{font-size:27px;margin:8px 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-family:Menlo,monospace}label{display:block;color:var(--muted);font-size:14px;margin:16px 0 6px}input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:white;color:var(--ink);font:inherit}button{min-height:46px;border:0;border-radius:6px;padding:11px 18px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{color:var(--ink);background:#dce5ea}button.stop{background:var(--stop);width:100%;margin-top:18px}.buttons{display:flex;gap:10px;margin-top:22px}.buttons>*{flex:1}:focus-visible{outline:3px solid #5b95ae;outline-offset:3px}.note{color:var(--muted);font-size:13px}.error{color:var(--stop);min-height:24px}.account{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.account h2{margin:0}.account p{margin:4px 0}.account a{color:var(--blue);font-weight:600}footer{color:var(--muted);font-size:12px;margin-top:25px}[hidden]{display:none!important}@media(max-width:700px){main{padding:24px 16px}.grid{grid-template-columns:1fr;gap:0}section{padding:22px}header{align-items:flex-start}h1{font-size:28px}.badge{max-width:130px;text-align:center}.process{gap:4px}.step{padding:12px 4px;font-size:12px}}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}.reading{border-top:2px solid var(--blue);padding-top:8px}.reading strong{display:block;font-size:27px;font-weight:500}.reading time{display:block;color:var(--muted);font-size:13px}.live-actions{display:flex;gap:8px;flex-wrap:wrap}.live-actions .stop{width:auto;margin:0}summary{padding:16px 0;color:var(--blue);cursor:pointer}#liveResult{min-height:1.6em;margin-bottom:0}#liveResult:empty,#snapshotWarnings:empty,#snapshotProgress:empty{display:none}@media(max-width:480px){.live-grid{gap:12px}.live-actions button{flex:1 1 44%;padding-inline:8px}}
+.buttons .stop{margin-top:0;width:auto}.toggle{display:flex;align-items:center;gap:10px}.toggle input{width:auto;min-height:0}.stop-status{font-weight:600}
+#accountSettings{margin-top:24px;border-top:1px solid var(--line)}#accountSettings .account{padding-bottom:16px}
+
+#fullVehicle{border-top:3px solid var(--blue)}.vehicle-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.vehicle-heading h2{margin:0}.vehicle-heading span{font-size:12px;color:var(--muted)}.snapshot-warning{color:#84551a}#snapshotMeta{margin-bottom:8px}#snapshotProgress{min-height:1em}.vehicle-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.vehicle-card{padding:18px;background:#f3f7f8;border-radius:12px;min-width:0}.vehicle-card h3{margin:0 0 14px;font-size:17px;color:var(--blue)}.vehicle-metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.vehicle-metric{min-width:0;padding:10px 0;border-top:1px solid var(--line)}.vehicle-metric-label{color:var(--muted);font-size:13px}.vehicle-metric strong{display:block;font-size:22px;font-weight:550;overflow-wrap:anywhere}.vehicle-metric time{display:block;font-size:12px;color:var(--muted);margin-top:4px}.vehicle-metric[data-quality="unrecognized"] strong,.vehicle-metric[data-quality="invalid"] strong{color:#84551a;font-size:17px}.vehicle-details summary{font-size:13px;padding:12px 0}.vehicle-detail{border-top:1px solid var(--line);padding:10px 0;font-size:13px;overflow-wrap:anywhere}.vehicle-detail time{display:block;margin-top:5px;color:var(--muted);font-size:12px}.vehicle-empty{font-size:14px;color:var(--muted)}#snapshotRetry{margin-top:8px}@media(max-width:600px){.vehicle-cards{grid-template-columns:1fr}.vehicle-heading{display:block}.vehicle-card{padding:16px}}
+</style></head><body><main>
+<header><div><div class="eyebrow">AUDI · TAIWAN</div><h1>Camper mode</h1></div><span class="badge" id="mode">尚未連線</span></header>
+<section id="vehicleSetup" hidden>
+  <h2>設定車輛</h2>
+  <p class="note" id="vehicleSetupHelp">先輸入車身號碼（VIN），再登入 Audi。VIN 儲存後不再顯示。</p>
+  <form id="vehicleSetupForm" autocomplete="off">
+    <label for="vehicleVin">車身號碼（VIN）</label>
+    <input id="vehicleVin" type="password" minlength="17" maxlength="17" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="vehicleSetupHelp" required>
+    <div class="buttons"><button id="vehicleSetupSave" disabled>儲存車輛</button></div>
+  </form>
+  <p id="vehicleSetupMessage" class="error" role="status"></p>
+</section>
+<section id="live" hidden>
+  <h2>實車車況與空調</h2>
+  <div class="live-grid">
+    <div class="reading">空調<strong id="liveClimate">—</strong><time id="climateTime">尚未讀取</time></div>
+    <div class="reading">電池電量<strong id="liveBattery">—</strong><time id="batteryTime">尚未讀取</time></div>
+  </div>
+  <div class="live-actions">
+    <button type="button" class="secondary" id="liveRead" disabled>讀取車況</button>
+    <button type="button" class="secondary" id="liveRefresh" disabled>請車更新</button>
+    <button type="button" id="liveStart" disabled>開啟空調一次</button>
+    <button type="button" class="stop" id="liveStop" disabled>關閉空調</button>
+  </div>
+  <p class="note">請車更新會主動要求車輛回報。</p>
+  <p role="status" id="liveResult"></p>
+</section>
+<section id="fullVehicle" hidden>
+  <div class="vehicle-heading"><h2>車況重點</h2><span>門窗 · 能源 · 空調 · 保養 · 行駛記憶</span></div>
+  <p class="note" id="snapshotMeta">尚未讀取車況。</p>
+  <p class="note snapshot-warning" id="snapshotWarnings" role="status"></p>
+  <button type="button" class="secondary" id="snapshotRetry" hidden>重新載入保存資料</button>
+  <p id="snapshotProgress" class="note" role="status" aria-live="polite"></p>
+  <div id="snapshotGroups" class="vehicle-cards"></div>
+</section>
+<section id="liveCamper" hidden>
+  <h2>露營模式</h2>
+  <p class="note">每輪依車端剩餘時間，在剩餘約 5 分鐘時更新車況；空調仍開啟才立即重開。使用車內既有設定。</p>
+  <div class="state" id="camperPhase" role="status">尚未啟動</div>
+  <dl><dt>本輪預估剩餘</dt><dd id="camperRemaining">—</dd><dt id="camperNextLabel">下次更新車況</dt><dd id="camperNext">—</dd><dt>確認運作次數</dt><dd id="camperCycles">0</dd><dt>剩餘總時長</dt><dd id="camperTotal">—</dd></dl>
+  <form id="camperForm"><label for="camperDuration">總時長上限（小時）</label><input id="camperDuration" type="number" min="0.016666666666666666" max="24" step="any" value="2" required>
+    <label class="toggle"><input id="camperBatteryEnabled" type="checkbox" checked>啟用電量停止門檻</label><label for="camperBattery">停止電量（%）</label><input id="camperBattery" type="number" min="0" max="100" value="30" required><p class="note" id="camperBatteryState">電量低於或等於門檻時停止。</p>
+    <p class="note">總時長從本次露營開始時計算。執行中修改後，按「套用設定」生效。</p>
+    <p id="camperSettingsStatus" class="note" role="status"></p>
+    <div class="buttons"><button id="camperStart" disabled>開始露營模式</button><button id="camperUpdate" hidden disabled>套用設定</button><button type="button" class="stop" id="camperStop" disabled>停止露營模式</button></div>
+  </form>
+  <p id="camperRequestError" class="error" role="alert" hidden></p><p id="camperReason" role="status"></p><p id="camperCleanup" class="error" role="status" hidden></p><p id="camperStopStatus" class="stop-status" role="status"></p>
+  <p class="note">重新啟動服務不會恢復露營模式。</p>
+</section>
+<p class="error" role="status" id="message"></p>
+<details id="accountSettings"><summary>帳號與授權</summary><div class="account"><div><h2>Audi 帳號</h2><p class="note" id="audiStatus">讀取會話狀態中</p></div><a href="/audi">Audi 登入與重新授權</a></div></details>
+</main><script>
+let csrf='';const byId=id=>document.getElementById(id);const phases={preflight:'檢查車輛狀態',send_stop:'準備停止空調',wait_final_stop:'等待最後停止確認',idle:'尚未啟動',stopping:'等待停止確認',starting:'等待運作確認',running:'空調運作中',stopped:'已停止',error:'需要處理',wait_stop:'等待停止確認',wait_start:'等待運作確認',failed:'需要處理'};
+Object.assign(phases,{waiting_expiry:'等待剩餘時間歸零，再開啟下一輪',wait_expiry_refresh:'歸零後更新電量與車況',restarting:'正在立即重開空調',wait_refresh:'更新車況並檢查空調',wait_initial_refresh:'更新接管或啟動前車況',wait_start:'等待新的 ON 與剩餘時間',running:'露營模式運作中'});
+const reasons={manual:'已手動取消',shutdown:'服務結束',duration:'總時長已到期',battery:'已達停止電量',battery_unknown:'無法確認電池電量',battery_stale:'電池資料過舊',vehicle_stopped:'車輛已由外部停止',status_stale_or_unknown:'車輛資料過舊或未知',status_unavailable:'無法取得車輛狀態',confirmation_timeout:'等候車輛確認逾時',command_uncertain:'開關請求結果不明',command_failed:'開關請求失敗',authorization_blocked:'Audi 授權遭拒，已停止重試',control_rejected:'目前狀態或設定不允許此操作',operation_failed_check_status:'操作失敗，請查看執行狀態'};
+Object.assign(reasons,{timestamped_off_required:'請先確認空調已關閉，再開始露營模式',operation_failed:'無法保存或處理操作狀態，請確認空調狀態',confirm_stop_before_retry:'上次操作尚未確認停止，請先關閉空調'});
+let trackedOperations=false;
+const pendingRequests=new Map();
+async function api(path,body){
+  const key=body&&path!=='vehicle/configure'?path+JSON.stringify(body):null;
+  let payload=body;
+  if(key&&trackedOperations){
+    if(!pendingRequests.has(key)){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);pendingRequests.set(key,Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''))}
+    payload={...body,request_id:pendingRequests.get(key)};
+  }
+  const response=await fetch('/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{},body:body?JSON.stringify(payload):undefined});
+  const data=await response.json();
+  if(key&&response.status<500)pendingRequests.delete(key);
+  if(!response.ok)throw new Error(data.message||reasons[data.error]||liveErrors[data.error]||'操作未完成，請確認狀態後再試。');
+  return data;
+}
+
+function message(text){byId('message').textContent=text}
+const livePending = {camper:'露營模式執行中，車況會依每輪排程更新',read:'正在讀取 Audi 車況',refresh:'已開始更新，等候車輛回報',start:'處理開啟，等候車端確認',stop:'處理關閉，等候車端確認'};
+const liveErrors = {
+  timestamped_off_required:'需要帶有車端時間的空調關閉回報。',
+  status_timestamp_regressed:'這筆空調回報比上次確認的狀態早。請再讀取車況。',
+  vehicle_confirmation_timeout:'等候車端回報逾時。請查看車端時間或從 myAudi 確認。',
+  authorization_blocked:'Audi 拒絕授權。請到 Audi 帳號頁查看會話。',
+  runtime_already_running:'另一個車輛操作進行中，請稍後再試。',
+  confirm_stop_before_retry:'上一次操作結果待確認。請先關閉空調並確認。',
+  control_rejected:'目前有操作進行中，或這次請求不適用。'
+};
+function showTime(id, value, maxAgeSeconds=Infinity){
+  const field=byId(id);
+  field.dateTime=value||'';
+  const time=value&&new Date(value);
+  const age=time?(Date.now()-time.getTime())/1000:0;
+  field.textContent=time?'車端 '+time.toLocaleString('zh-TW',{hour12:false})+(age>maxAgeSeconds?' · 較舊':''):'尚無車端時間';
+}
+let vehicleSetupPending=false;
+function showVehicleSetup(state){
+  const configured=state.vehicle?.vehicle_configured===true;
+  byId('vehicleSetup').hidden=!state.vehicle||configured;
+  const busy=!!state.vehicle?.operation||!!state.vehicle?.stop_pending||!!state.connect?.active_operations?.length;
+  byId('vehicleSetupSave').disabled=!csrf||vehicleSetupPending||busy;
+  byId('vehicleVin').disabled=vehicleSetupPending||busy;
+  return configured;
+}
+function showVehicle(vehicle, authorized){
+  const configured=vehicle?.vehicle_configured===true;
+  byId('mode').textContent=!configured?'尚未設定車輛':authorized?'實車模式':'尚未登入 Audi';
+  byId('liveCamper').hidden=!configured||!vehicle?.camper_enabled;
+  byId('live').hidden=!configured;
+  if(!vehicle||!configured)return;
+  const o=vehicle.observation||{};
+  byId('liveClimate').textContent=({on:'運作中',off:'已關閉',unknown:'未知'})[o.climate]||'—';
+  byId('liveBattery').textContent=o.battery_percent==null?'—':o.battery_percent+'%';
+  showTime('climateTime',o.climate_captured_at);
+  showTime('batteryTime',o.battery_captured_at,300);
+  for(const id of ['liveRead','liveRefresh','liveStart'])byId(id).disabled=!authorized||!!vehicle.operation;
+  byId('liveStop').disabled=vehicle.stop_pending||(!authorized&&vehicle.operation!=='camper')||vehicle.operation==='stop';
+  showCamper(vehicle,authorized);
+  const result=vehicle.result;
+  let detail='';
+  if(!authorized)detail='請先從 Audi 帳號頁連結或重新授權。';
+  else if(vehicle.stop_pending)detail='已要求關閉。正在取消尚未送出的啟動或確認車輛關閉。';
+  else if(vehicle.operation)detail=livePending[vehicle.operation];
+  else if(result?.error){
+    detail=result.error.message||liveErrors[result.error.code]||'車輛操作未完成。請稍後查看車況。';
+    if(result.cleanup_stop==='confirmed')detail+=' 車端已確認空調關閉。';
+  }else if(result?.command==='camper'&&result.camper){
+    detail=result.camper.reason_text||'露營會話已結束，關閉結果見下方。';
+  }else if(result){
+    detail=result.single_start==='confirmed_on'?'車端已確認空調啟動。':
+      result.single_stop==='confirmed_off'?'車端已確認空調關閉。':
+      result.single_stop==='already_off'?'最近一次車端回報已關閉。':
+      result.command==='refresh'?'已收到更新回報。各欄資料時間可能不同。':'已讀取 Audi 最近收到的車況。';
+  }
+  const status=byId('liveResult');
+  if(status.textContent!==detail)status.textContent=detail;
+}
+function minutes(seconds){return seconds==null?'—':Math.ceil(seconds/60)+' 分'}
+const camperSettings={sessionId:null,dirty:false,busy:false,editable:false,pending:false};
+function showCamper(vehicle,authorized){
+  const c=vehicle.camper||{};
+  const busy=vehicle.operation==='camper';
+  camperSettings.busy=busy;
+  camperSettings.editable=busy&&!!c.active&&!vehicle.stop_pending;
+  if(c.session_id!==camperSettings.sessionId){
+    camperSettings.sessionId=c.session_id;
+    camperSettings.dirty=false;
+  }
+  const result=vehicle.result;
+  const setupError=result?.command==='camper'&&!vehicle.camper?result.error:null;
+  byId('camperPhase').textContent=vehicle.stop_pending?'已取消接續，正在確認關閉':phases[c.phase]||(setupError?'露營模式未能開始':busy?'檢查車輛狀態':'尚未啟動');
+  byId('camperRemaining').textContent=minutes(c.climate_remaining_seconds);
+  byId('camperNextLabel').textContent=c.phase==='waiting_expiry'?'歸零後重新啟動':'下次更新車況';
+  byId('camperNext').textContent=c.next_check_at?new Date(c.next_check_at).toLocaleTimeString('zh-TW',{hour12:false}):'—';
+  byId('camperCycles').textContent=String(c.cycles_confirmed||0);
+  byId('camperTotal').textContent=minutes(c.remaining_seconds);
+  byId('camperStart').disabled=!vehicle.camper_enabled||!authorized||!!vehicle.operation||camperSettings.pending;
+  byId('camperStart').hidden=busy;
+  byId('camperUpdate').hidden=!busy;
+  byId('camperStop').disabled=!busy||vehicle.stop_pending;
+  if(busy&&!camperSettings.dirty&&!camperSettings.pending&&Object.hasOwn(c,'min_battery_percent')){
+    byId('camperBatteryEnabled').checked=c.min_battery_percent!==null;
+    if(c.min_battery_percent!==null)byId('camperBattery').value=c.min_battery_percent;
+    byId('camperDuration').value=c.total_seconds/3600;
+  }
+  const locked=camperSettings.pending||(busy&&!camperSettings.editable);
+  byId('camperBatteryEnabled').disabled=locked;
+  byId('camperDuration').disabled=locked;
+  batteryControls(locked);
+  byId('camperSettingsStatus').textContent=busy&&Object.hasOwn(c,'min_battery_percent')?
+    '目前設定：'+c.total_seconds/3600+' 小時；'+(c.min_battery_percent===null?'電量保護關閉':'停止電量 '+c.min_battery_percent+'%')+(camperSettings.dirty?'。修改尚未套用。':'。'):'';
+  byId('camperUpdate').disabled=!camperSettings.editable||!camperSettings.dirty||camperSettings.pending;
+  byId('camperReason').textContent=c.reason_text||setupError?.message||
+    (!vehicle.camper_enabled?'此服務尚未啟用實車露營模式。':
+     c.phase==='waiting_expiry'?'重開後回報的剩餘時間不超過 5 分鐘，等待歸零後直接 START。':
+     c.adopted_existing?'已接管原本運作中的輔助空調，依剩餘時間安排接續。':'停止會取消所有尚未送出的啟動。');
+  byId('camperCleanup').hidden=!c.cleanup_text;
+  byId('camperCleanup').textContent=c.cleanup_text?'關閉收尾：'+c.cleanup_text:'';
+  const off=c.stop_confirmed||(!busy&&['confirmed_off','already_off'].includes(result?.single_stop));
+  byId('camperStopStatus').textContent=off?'車端已確認空調關閉。':
+    ['stopping','wait_final_stop'].includes(c.phase)?'接續已取消，正在確認空調關閉。':
+    c.phase==='error'?'露營接續已停止；尚未確認空調關閉，請查看車況。':
+    setupError?'露營模式未啟動；目前空調狀態請查看上方車況。':'';
+}
+function batteryControls(busy=false){
+  const enabled=byId('camperBatteryEnabled').checked;
+  byId('camperBattery').disabled=busy||!enabled;
+  byId('camperBatteryState').textContent=enabled?'電量低於或等於門檻，或無法確認新鮮電量時停止。':'電量保護已關閉：不因電量偏低、缺失或過舊而停止。';
+}
+function editCamperSettings(){
+  camperSettings.dirty=true;
+  byId('camperUpdate').disabled=!camperSettings.editable||camperSettings.pending;
+  if(camperSettings.busy)byId('camperSettingsStatus').textContent='修改尚未套用，請按「套用設定」。';
+}
+for(const id of ['camperDuration','camperBattery'])byId(id).oninput=editCamperSettings;
+byId('camperBatteryEnabled').onchange=()=>{batteryControls();editCamperSettings()};
+
+const fullState={id:null,loaded:null,attempted:null,loading:null,entries:[],generation:0,stale:false,restored:false};
+function fieldTime(entry){
+  if(!entry.captured_at)return '未提供車端回報時間';
+  const time=new Date(entry.captured_at);if(!Number.isFinite(time.getTime()))return '回報時間無法判讀';
+  const age=Date.now()-time.getTime();
+  return '車端 '+time.toLocaleString('zh-TW',{hour12:false})+(age>30*60*1000?' · 較舊':age<0?' · 時間需確認':'');
+}
+function renderFullVehicle(){
+  const root=byId('snapshotGroups');const opened=new Set(Array.from(root.querySelectorAll('details[open]')).map(x=>x.dataset.group));root.replaceChildren();
+  if(!fullState.id)return;
+  for(const [key,label] of [['access','門窗與門鎖'],['energy','充電與續航'],['climate','空調'],['maintenance','里程與保養'],['trip_short','上一次單次行駛'],['trip_long','上一次長期行駛']]){
+    const entries=fullState.entries.filter(e=>e.group===key),card=document.createElement('article');card.className='vehicle-card';
+    const title=document.createElement('h3');title.textContent=label;card.append(title);
+    if(!entries.length){const empty=document.createElement('p');empty.className='vehicle-empty';empty.textContent='尚未取得可判讀的資料';card.append(empty);root.append(card);continue}
+    const isTrip=key==='trip_short'||key==='trip_long';
+    if(isTrip){
+      const stamp=document.createElement('time');stamp.className='note';
+      const captured=entries[0].captured_at;
+      const end=captured?new Date(captured):null;
+      if(end&&Number.isFinite(end.getTime())){
+        stamp.dateTime=captured;stamp.textContent='結束於 '+end.toLocaleString('zh-TW',{hour12:false});
+      }else stamp.textContent='未提供行駛結束時間';
+      card.append(stamp);
+    }
+    const metrics=document.createElement('div');metrics.className='vehicle-metrics';card.append(metrics);
+    for(const entry of entries.filter(e=>e.ui==='primary')){
+      const row=document.createElement('div');row.className='vehicle-metric';row.dataset.quality=entry.quality;
+      const name=document.createElement('span');name.className='vehicle-metric-label';name.textContent=entry.label;
+      const value=document.createElement('strong');value.textContent=entry.display;
+      const stamp=document.createElement('time');stamp.textContent=fieldTime(entry);if(entry.captured_at)stamp.dateTime=entry.captured_at;
+      row.append(name,value);if(!isTrip)row.append(stamp);metrics.append(row);
+    }
+    const detailsOnly=entries.filter(e=>e.ui==='detail');
+    if(detailsOnly.length){
+      const summary=document.createElement('p');summary.className='note';
+      const issues=detailsOnly.filter(e=>e.quality==='ok'&&(Array.isArray(e.value)?e.value.some(v=>v==='open'||v==='unlocked'):e.value==='on'));
+      const unknown=detailsOnly.filter(e=>e.quality!=='ok');
+      summary.textContent=issues.length?'留意：'+issues.map(e=>e.label+' '+e.display).join('；'):`另有 ${detailsOnly.length} 項門窗／車燈回報，可展開查看。`;
+      if(unknown.length)summary.textContent+=` ${unknown.length} 項無法確認。`;
+      card.append(summary);
+    }
+    if(detailsOnly.length){
+      const details=document.createElement('details');details.className='vehicle-details';details.dataset.group=key;details.open=opened.has(key);
+      const summary=document.createElement('summary');summary.textContent='門窗與車燈明細';details.append(summary);
+      for(const entry of detailsOnly){
+        const item=document.createElement('div');item.className='vehicle-detail';
+        const name=document.createElement('strong');name.textContent=entry.label+'：'+entry.display;
+        const time=document.createElement('time');time.textContent=fieldTime(entry);if(entry.captured_at)time.dateTime=entry.captured_at;
+        item.append(name,time);details.append(item);
+      }
+      card.append(details);
+    }
+    root.append(card);
+  }
+  byId('snapshotProgress').textContent=fullState.entries.length?'':'這次查詢尚無可判讀的重點車況。可按「讀取車況」重新查詢。';
+}
+async function loadFullVehicle(){
+  const id=fullState.id;if(!id||fullState.loading===id)return;
+  const generation=fullState.generation;fullState.loading=id;fullState.attempted=id;
+  byId('snapshotRetry').hidden=true;byId('snapshotProgress').textContent='正在載入保存的車況…';
+  const entries=[];let cursor=null;
+  try{
+    do{
+      const query=new URLSearchParams({snapshot_id:id});if(cursor)query.set('cursor',cursor);
+      const page=await api('vehicle/snapshot?'+query.toString());
+      if(generation!==fullState.generation)return;
+      if(page.snapshot_id!==id)throw new Error('資料版本已變更');
+      entries.push(...page.entries);cursor=page.next_cursor;
+      byId('snapshotProgress').textContent='正在整理車況重點…';
+    }while(cursor);
+    fullState.entries=entries;fullState.loaded=id;renderFullVehicle();
+  }catch(error){
+    if(generation===fullState.generation){byId('snapshotProgress').textContent='保存資料載入未完成，請重新載入；不會重新查詢 Audi。';byId('snapshotRetry').hidden=false}
+  }finally{if(fullState.loading===id)fullState.loading=null}
+}
+function showFullVehicle(state){
+  byId('fullVehicle').hidden=!state.vehicle?.vehicle_configured||!state.connect;
+  const meta=state.connect?.snapshot,id=meta?.snapshot_id||null;
+  if(id!==fullState.id){
+    fullState.generation++;fullState.id=id;fullState.loaded=null;fullState.attempted=null;fullState.entries=[];
+    byId('snapshotGroups').replaceChildren();byId('snapshotProgress').textContent='';byId('snapshotRetry').hidden=true;
+  }
+  const warnings=[];
+  if(meta&&!meta.expired){
+    const stamp=new Date(meta.saved_at).toLocaleString('zh-TW',{hour12:false});
+    byId('snapshotMeta').textContent=`上次查詢：${stamp}`;
+  }else byId('snapshotMeta').textContent='按上方「讀取車況」，查看門窗、充電、空調與保養資訊。';
+  if(state.connect?.telemetry_storage_failed)warnings.push('車況保存異常；新資料可能無法在重啟後保留。');
+  byId('snapshotWarnings').textContent=warnings.join(' ');
+  for(const time of byId('snapshotGroups').querySelectorAll('.vehicle-metric time[datetime], .vehicle-detail time[datetime]'))time.textContent=fieldTime({captured_at:time.dateTime});
+  if(id&&fullState.attempted!==id)loadFullVehicle();
+}
+byId('snapshotRetry').onclick=()=>loadFullVehicle();
+
+async function refresh(){
+  try{
+    const s=await api('status');csrf=s.csrf;trackedOperations=!!s.connect;const a=s.audi||{};
+    const needsLogin=a.blocked||a.refresh_outcome_unknown||a.exchange_outcome_unknown;
+    byId('audiStatus').textContent=a.unavailable?'無法讀取會話狀態':needsLogin?'Audi 會話需要重新授權':a.has_tokens?'已有 Audi 會話，憑證到期會自動更新':'尚未連結 Audi 帳號';
+    showVehicleSetup(s);
+    showVehicle(s.vehicle,a.has_tokens&&!needsLogin);
+    showFullVehicle(s);
+  }catch(e){message('無法讀取狀態，請檢查本機服務。')}
+}
+async function action(path,body){message('');const camper=path.startsWith('camper/');if(camper)byId('camperRequestError').hidden=true;try{await api(path,body);await refresh()}catch(e){const text='操作未完成：'+(reasons[e.message]||e.message);message(text);if(camper){byId('camperRequestError').textContent=text;byId('camperRequestError').hidden=false}}}
+byId('vehicleSetupForm').onsubmit=async event=>{
+  event.preventDefault();
+  if(vehicleSetupPending)return;
+  const vin=byId('vehicleVin').value;
+  byId('vehicleVin').value='';
+  vehicleSetupPending=true;
+  byId('vehicleSetupSave').disabled=true;
+  byId('vehicleVin').disabled=true;
+  byId('vehicleSetupMessage').textContent='';
+  try{
+    await api('vehicle/configure',{vin});
+    byId('accountSettings').open=true;
+  }catch(error){
+    byId('vehicleSetupMessage').textContent=error.message;
+  }finally{
+    vehicleSetupPending=false;
+    await refresh();
+  }
+};
+byId('camperForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(camperSettings.pending||(camperSettings.busy&&!camperSettings.editable))return;
+  const updating=camperSettings.busy;
+  const body={total_minutes:Number(byId('camperDuration').value)*60,min_battery_percent:byId('camperBatteryEnabled').checked?Number(byId('camperBattery').value):null};
+  if(updating)body.session_id=camperSettings.sessionId;
+  camperSettings.pending=true;
+  for(const id of ['camperStart','camperUpdate','camperDuration','camperBatteryEnabled','camperBattery'])byId(id).disabled=true;
+  byId('camperRequestError').hidden=true;
+  try{
+    await api(updating?'camper/update':'camper/start',body);
+    camperSettings.dirty=false;
+  }catch(error){
+    byId('camperRequestError').textContent='操作未完成：'+error.message;
+    byId('camperRequestError').hidden=false;
+  }finally{
+    camperSettings.pending=false;
+    await refresh();
+  }
+};
+byId('camperStop').onclick=()=>{byId('camperStop').disabled=true;action('camper/stop',{})};
+for(const name of ['Read','Refresh','Start','Stop']){
+  byId('live'+name).onclick=async event=>{
+    const command=name.toLowerCase();
+    event.currentTarget.disabled=true;
+    await action('vehicle/'+command,{});
+  };
+}
+async function pollLocalStatus(){
+  await refresh();
+  setTimeout(pollLocalStatus,3000);
+}
+pollLocalStatus();
+</script></body></html>

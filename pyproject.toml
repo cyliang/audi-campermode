@@ -1,30 +1,28 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools_scm>=8"]
+requires = ["setuptools>=77.0.3", "setuptools_scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "carconnectivity-plugin-campermode"
-description = "CarConnectivity plugin for overnight climatisation cycling (camper mode)"
+name = "audi-campermode"
+description = "Taiwan Audi pure-switch camper mode with vehicle-confirmed continuation"
 dynamic = ["version"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{ name = "Andreas Schneider" }]
-keywords = ["carconnectivity", "volkswagen", "vw", "climatisation", "camper"]
-dependencies = [
-    "carconnectivity>=0.11.5",
-    "Werkzeug~=3.1.3",
-    "Flask~=3.1.2",
-    "flask-login~=0.6.3",
-    "flask_wtf~=1.2.2",
-    "Bootstrap-Flask~=2.5.0",
-]
+maintainers = [{ name = "cyliang" }]
+keywords = ["audi", "audi-connect", "climatisation", "camper"]
+dependencies = ["mcp==2.3.0", "uvicorn==0.38.0", "PyYAML==6.0.3"]
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "LICENSES/*.txt",
+    "vendor/carconnectivity-connector-audi/LICENSE",
+]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Topic :: Home Automation",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -32,65 +30,16 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cryptomilk/CarConnectivity-plugin-campermode"
-Repository = "https://github.com/cryptomilk/CarConnectivity-plugin-campermode"
-Issues = "https://github.com/cryptomilk/CarConnectivity-plugin-campermode/issues"
+Upstream = "https://github.com/cryptomilk/CarConnectivity-plugin-campermode"
 
-[project.entry-points."carconnectivity.plugins"]
-campermode = "carconnectivity_plugins.campermode.plugin:Plugin"
+[project.scripts]
+audi-campermode = "audi_campermode.__main__:main"
 
 [tool.setuptools.package-data]
-"carconnectivity_plugins.campermode" = [
-    "ui/templates/campermode/*.html",
-    "ui/static/css/*.css",
-    "ui/static/js/*.js",
-]
+"audi_campermode" = ["dashboard.html", "simulation.html", "skills/audi-camper/SKILL.md"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["audi_campermode*"]
 
 [tool.setuptools_scm]
-write_to = "src/carconnectivity_plugins/campermode/_version.py"
-
-[tool.ruff]
-line-length = 79
-
-[tool.ruff.lint]
-select = [
-    "E",   # pycodestyle errors
-    "W",   # pycodestyle warnings
-    "F",   # pyflakes
-    "I",   # isort
-    "UP",  # pyupgrade
-    "B",   # flake8-bugbear
-    "SIM", # flake8-simplify
-    "TCH", # flake8-type-checking
-    "RUF", # ruff-specific rules
-]
-
-[tool.ruff.lint.isort]
-known-first-party = ["carconnectivity_plugins", "carconnectivity"]
-
-[tool.tox]
-requires = ["tox>=4"]
-env_list = ["lint", "format", "typing", "test"]
-
-[tool.tox.env.lint]
-description = "Lint with ruff"
-skip_install = true
-deps = ["ruff"]
-commands = [["ruff", "check", "src/", "test/"]]
-
-[tool.tox.env.format]
-description = "Check formatting with ruff"
-skip_install = true
-deps = ["ruff"]
-commands = [["ruff", "format", "--check", "src/", "test/"]]
-
-[tool.tox.env.typing]
-description = "Type check with ty"
-deps = ["ty"]
-commands = [["ty", "check", "src/"]]
-
-[tool.tox.env.test]
-description = "Run tests with pytest"
-deps = ["pytest"]
-commands = [["pytest", "test/", "-q"]]
-

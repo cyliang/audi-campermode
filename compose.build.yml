@@ -1,0 +1,8 @@
+# Local source build; use together with compose.yml. Never publishes an image.
+services:
+  campermode:
+    image: audi-campermode:local
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: Containerfile

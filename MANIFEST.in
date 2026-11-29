@@ -1,0 +1,7 @@
+include LICENSE
+include THIRD_PARTY_NOTICES.md
+include requirements.lock
+recursive-include LICENSES *.txt
+include vendor/carconnectivity-connector-audi/LICENSE
+include vendor/carconnectivity-connector-audi/README.md
+include vendor/carconnectivity-connector-audi/src/carconnectivity_connectors/audi/connector.py

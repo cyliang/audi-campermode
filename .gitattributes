@@ -1,0 +1,5 @@
+# Keep third-party license texts byte-for-byte, including original line endings.
+LICENSE -text
+LICENSES/*.txt -text
+LICENSES/CarConnectivity-connector-audi-MIT.txt whitespace=cr-at-eol
+vendor/carconnectivity-connector-audi/LICENSE -text whitespace=cr-at-eol

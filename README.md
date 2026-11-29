@@ -1,104 +1,92 @@
-# carconnectivity-plugin-campermode
+# audi-campermode
 
-A [CarConnectivity](https://github.com/tillsteinbach/CarConnectivity) plugin providing a mobile-friendly web UI for overnight car
-climatisation cycling - periodic heating/cooling with battery safety and timer
-scheduling (camper mode).
+用網頁查詢 Audi 車況、開關空調，以及管理露營空調接續。
+支援台灣市場，需有已綁定車輛且可使用遠端空調的 myAudi 帳號。
+已確認可用車型為 Audi A6 Avant e-tron；可用功能依車型與 Audi Connect 服務而異。
 
-## Features
+## Docker 安裝
 
-- Periodic climatisation cycles (configurable duration and pause between cycles)
-- Battery safety: auto-stop below configurable threshold
-- Timer scheduling for automatic activation
-- Mobile-first web UI at a dedicated port
-- VW seat/zone heating disabled during cycles to minimise battery consumption
-  (window heating, front/rear seat zones, steering wheel, mirror, rear window, windscreen)
+需要已啟動的 Docker 與 Compose v2.1.1 以上版本，支援 amd64／arm64。
+以下在執行 Docker 的電腦上操作，並保留本機 8080 埠供服務使用。
 
-## Prerequisites
+建立 `audi-campermode` 資料夾，在其中新增 `compose.yml`，貼上：
 
-- [CarConnectivity](https://github.com/tillsteinbach/CarConnectivity) installed and configured with a connector (only tested with VW so far)
-- Python 3.10 or later
-
-## Installation
-
-```bash
-pip install carconnectivity-plugin-campermode
+```yaml
+services:
+  campermode:
+    image: ghcr.io/cyliang/audi-campermode:latest
+    command: [serve, --host, 0.0.0.0]
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - camper-private:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 180s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://localhost:8080/health', timeout=2).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+volumes:
+  camper-private:
 ```
 
-![CamperMode web UI](data/screenshots/campermode.png)
+在該資料夾開啟終端機，執行：
 
-## Accessing the web UI
-
-Once CarConnectivity is running, open your browser at:
-
-```
-http://<host>:<port>
+```sh
+docker compose up -d --wait
 ```
 
-where `host` and `port` match the values in your configuration (default:
-`http://localhost:4001`). If authentication is configured, you will be prompted
-to log in.
+用同一台電腦的瀏覽器開啟 <http://localhost:8080/>：
 
-## Configuration
+1. 在「設定車輛」輸入 17 碼 VIN，按「儲存車輛」。
+2. 展開「帳號與授權」，點選「Audi 登入與重新授權」，完成官方登入。
+3. 使用讀取車況、請車更新、空調開關或露營模式。
 
-Add to your `carconnectivity.json` (comments shown for documentation — remove
-them from the actual file as JSON does not support comments).
+若登入後停在無法開啟的 localhost 網址，複製該完整網址，回到「帳號與授權」的登入頁，
+貼入「回呼網址」並按「完成 Audi 登入」。
 
-> **Note:** `carconnectivity.json` contains credentials and should be readable
-> only by the user running the service:
-> ```bash
-> chmod 600 carconnectivity.json
-> ```
+露營模式預設 2 小時、電量到 30% 停止，可調整至最多 24 小時。
+服務須持續運行，電腦不可休眠；重啟服務不會恢復露營會話。
 
-```jsonc
-{
-    "type": "campermode",
-    "config": {
-        // ── Web UI ───────────────────────────────────────────────────────────
-        // Network interface the web server listens on.
-        // "0.0.0.0" = all interfaces; "127.0.0.1" = localhost only.
-        "host": "0.0.0.0",
+更新時先確認沒有進行中的操作或露營會話，在原資料夾執行：
 
-        // TCP port for the web UI. Default: 4001.
-        "port": 4001,
-
-        // ── Authentication ───────────────────────────────────────────────────
-        // Single-user login. Both keys must be present to enable auth.
-        // When omitted the UI is accessible without a password.
-        "username": "admin",
-        "password": "secret",
-
-        // Multi-user alternative to username/password above.
-        // "users": [
-        //     { "username": "alice", "password": "hunter2" },
-        //     { "username": "bob",   "password": "s3cr3t"  }
-        // ],
-
-        // ── HTTPS ────────────────────────────────────────────────────────────
-        // Set to true to enable TLS. Without certificate paths below, a
-        // temporary self-signed certificate is generated automatically.
-        // "https": true,
-
-        // Provide your own certificate/key pair instead of the auto-generated one.
-        // "ssl_certificate_file":     "/etc/ssl/certs/campermode.crt",
-        // "ssl_certificate_key_file": "/etc/ssl/private/campermode.key",
-
-        // ── Session security ─────────────────────────────────────────────────
-        // Flask session secret key. Set this to a long random string in
-        // production; if omitted a new key is generated on every restart,
-        // which invalidates all active browser sessions.
-        // Generate with: openssl rand -hex 32
-        // "secret_key": "change-me-to-a-long-random-string",
-
-        // ── Vehicle targeting ────────────────────────────────────────────────
-        // VIN of the vehicle to control. When omitted the first vehicle
-        // found in the garage is used automatically.
-        // "vin": "WVWZZZ1JZXXXXXXXX",
-
-        // ── Persistence ──────────────────────────────────────────────────────
-        // Path to the JSON file where climatisation settings and timers are
-        // stored. Default: "campermode.json" (relative to the working directory).
-        // "data_file": "/var/lib/carconnectivity/campermode.json"
-    }
-}
+```sh
+docker compose pull
+docker compose up -d --wait
 ```
 
+停止服務使用 `docker compose down`；保留原資料夾名稱供下次啟動。
+啟動失敗時可用 `docker compose logs --tail=50` 查看錯誤。
+
+## Python 安裝
+
+macOS／Linux、Python 3.11+ 使用者可依 [原始碼安裝說明](docs/development.md#python-安裝)啟動。
+
+## 存取與資料
+
+**UI 沒有使用者登入驗證，只供 localhost 或受限制的私網／VPN 使用，勿直接開放公網。**
+可存取面板的人能查看保存車況並操作已登入的車輛。MCP token 不保護 UI 路由。
+授權與車況保存在 Docker volume；`docker compose down -v` 會刪除這些資料。
+預設只開放本機。在遠端伺服器或 NAS 部署時，可在瀏覽器所在的電腦執行 SSH 轉送
+（將 `user@server` 換成伺服器的帳號與位址），保持連線後開啟相同的 localhost 網址：
+
+```sh
+ssh -N -L 8080:127.0.0.1:8080 user@server
+```
+
+其他私網存取方式見 [跨裝置存取](docs/deployment.md#跨裝置存取)。
+
+[MCP 連線](docs/mcp.md) · [更新與備份](docs/deployment.md) · [露營模式](docs/camper-mode.md) ·
+[開發與驗證](docs/verification.md) · [來源與授權](THIRD_PARTY_NOTICES.md)

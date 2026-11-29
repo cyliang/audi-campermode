@@ -1,16 +1,28 @@
 services:
   campermode:
-    build:
-      context: .
-      dockerfile: Containerfile
-    ports:
-      - "4001:4001"
-    volumes:
-      # Mount your carconnectivity config (read-only)
-      - ./config:/config:ro,z
-      # Persistent volume for campermode settings and timers
-      - campermode-data:/data
+    image: ghcr.io/cyliang/audi-campermode:latest
+    command: [serve, --host, 0.0.0.0]
+    init: true
     restart: unless-stopped
-
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - camper-private:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 180s
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://localhost:8080/health', timeout=2).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 volumes:
-  campermode-data:
+  camper-private:

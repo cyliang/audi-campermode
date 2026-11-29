@@ -45,6 +45,8 @@ instance/
 
 # Environments
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -58,3 +60,33 @@ dmypy.json
 
 # macOS
 .DS_Store
+
+# Private runtime state: never commit vehicle identifiers or credentials.
+state/
+data/
+release/
+auth0/
+/config.json
+*.tokens.json
+.private/
+config.local.json
+tokens*.json
+*.log
+*.har
+*.pcap
+vehicle-id
+tokens.json.lock
+runtime.lock
+
+# Runtime credentials and databases must remain private at any nesting level.
+auth.json
+client-token
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+simulation.lock
+mcp-auth.lock
+*.json.lock

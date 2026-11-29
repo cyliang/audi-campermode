@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Camper mode · 離線模擬</title>
+<style>
+:root{--ink:#202f39;--paper:#edf1f2;--panel:#fff;--muted:#5a6b76;--blue:#25617b;--line:#c7d1d7;--stop:#a03937}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "PingFang TC","Noto Sans TC",sans-serif}main{max-width:1020px;margin:auto;padding:44px 26px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:24px}h1{font:500 34px/1.2 "Avenir Next",sans-serif;margin:5px 0}h2{font-size:20px;margin-top:0}.eyebrow,.meta{font:12px/1.5 Menlo,monospace;letter-spacing:.06em;color:var(--muted)}.badge{border:1px solid var(--line);padding:8px 14px;border-radius:20px;font-size:13px}section{margin-top:26px;background:var(--panel);padding:28px;border-radius:12px}.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px}.grid section{margin-top:24px}.process{display:flex;gap:8px;align-items:center;margin:22px 0}.step{padding:14px 8px;flex:1;background:var(--paper);border-bottom:3px solid var(--line);font-size:13px;text-align:center}.step.current{border-color:var(--blue);background:#e4f0f5;color:#164c65}.state{font-size:27px;margin:8px 0}dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px}dt{color:var(--muted)}dd{margin:0;text-align:right;font-family:Menlo,monospace}label{display:block;color:var(--muted);font-size:14px;margin:16px 0 6px}input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:white;color:var(--ink);font:inherit}button{min-height:46px;border:0;border-radius:6px;padding:11px 18px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button.secondary{color:var(--ink);background:#dce5ea}button.stop{background:var(--stop);width:100%;margin-top:18px}.buttons{display:flex;gap:10px;margin-top:22px}.buttons>*{flex:1}:focus-visible{outline:3px solid #5b95ae;outline-offset:3px}.note{color:var(--muted);font-size:13px}.error{color:var(--stop);min-height:24px}.account{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.account h2{margin:0}.account p{margin:4px 0}.account a{color:var(--blue);font-weight:600}footer{color:var(--muted);font-size:12px;margin-top:25px}[hidden]{display:none!important}@media(max-width:700px){main{padding:24px 16px}.grid{grid-template-columns:1fr;gap:0}section{padding:22px}header{align-items:flex-start}h1{font-size:28px}.badge{max-width:130px;text-align:center}.process{gap:4px}.step{padding:12px 4px;font-size:12px}}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}.reading{border-top:2px solid var(--blue);padding-top:8px}.reading strong{display:block;font-size:27px;font-weight:500}.reading time{display:block;color:var(--muted);font-size:13px}.live-actions{display:flex;gap:8px;flex-wrap:wrap}.live-actions .stop{width:auto;margin:0}summary{padding:16px 0;color:var(--blue);cursor:pointer}#liveResult{min-height:1.6em;margin-bottom:0}@media(max-width:480px){.live-grid{gap:12px}.live-actions button{flex:1 1 44%;padding-inline:8px}}
+.buttons .stop{margin-top:0;width:auto}.toggle{display:flex;align-items:center;gap:10px}.toggle input{width:auto;min-height:0}.stop-status{font-weight:600}
+#accountSettings{margin-top:24px;border-top:1px solid var(--line)}#accountSettings .account{padding-bottom:16px}
+</style></head><body><main>
+<header><h1>Camper mode · 離線模擬</h1><span class="badge">合成資料</span></header>
+<details id="dashboard" open><summary>模擬接續</summary><div class="grid"><section><div class="meta">模擬執行狀態</div><div class="state" id="phase">尚未啟動</div><div class="process" aria-label="空調接續順序"><span class="step" id="stopping">立即關閉</span><span aria-hidden="true">→</span><span class="step" id="starting">啟動並確認</span><span aria-hidden="true">→</span><span class="step" id="running">運作中</span></div><dl><dt>模擬車輛回報</dt><dd id="vehicle">—</dd><dt>模擬電量</dt><dd id="battery">—</dd><dt>剩餘總時長</dt><dd id="remaining">—</dd><dt>確認運作次數</dt><dd id="cycles">—</dd><dt>本輪預估剩餘</dt><dd id="simClimateRemaining">—</dd><dt>下次更新車況</dt><dd id="simNext">—</dd></dl><p id="reason" class="note"></p><button type="button" class="stop" id="stop">停止模擬</button><p class="note">停止會取消所有尚未發出的啟動。車輛是否停止，以新的車輛回報為準。</p></section>
+<section><h2>空調接續模擬</h2><form id="controlForm"><label for="duration">總時長（分鐘）</label><input id="duration" type="number" min="1" max="1440" value="120" required><label class="toggle"><input id="thresholdEnabled" type="checkbox" checked>啟用電量停止門檻</label><label for="threshold">停止電量（%）</label><input id="threshold" type="number" min="0" max="100" value="30" required><div class="buttons"><button id="start">立即開始模擬</button></div></form><p class="note">使用車內既有空調設定。總時長包含停止與確認等待時間。</p></section></div><footer>模擬接續面板<br>程式重新啟動後不會恢復露營會話。</footer></details><p class="error" role="status" id="message"></p>
+</main><script>
+let csrf='';
+const byId=id=>document.getElementById(id);
+let trackedOperations=false;
+const pendingRequests=new Map();
+async function api(path,body){
+  const key=body?path+JSON.stringify(body):null;
+  let payload=body;
+  if(body&&trackedOperations){
+    if(!pendingRequests.has(key)){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);pendingRequests.set(key,Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''))}
+    payload={...body,request_id:pendingRequests.get(key)};
+  }
+  const response=await fetch('/api/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','X-CSRF-Token':csrf}:{},body:body?JSON.stringify(payload):undefined});
+  const data=await response.json();
+  if(key&&response.status<500)pendingRequests.delete(key);
+  if(!response.ok)throw new Error(data.message||'操作未完成，請確認狀態後再試。');
+  return data;
+}
+
+function minutes(seconds){return seconds==null?'—':Math.ceil(seconds/60)+' 分'}
+async function refresh(){
+  try{
+    const s=await api('status');csrf=s.csrf;trackedOperations=!!s.connect;
+    byId('phase').textContent=s.phase;
+    for(const key of ['stopping','starting','running'])byId(key).classList.toggle('current',s.phase===key);
+    byId('vehicle').textContent=({on:'運作中',off:'已關閉',unknown:'未知'})[s.vehicle_state]||'—';
+    byId('battery').textContent=(s.battery_percent??'—')+' %';
+    byId('remaining').textContent=minutes(s.remaining_seconds);
+    byId('cycles').textContent=String(s.cycles_confirmed||0);
+    byId('simClimateRemaining').textContent=minutes(s.climate_remaining_seconds);
+    byId('simNext').textContent=s.next_check_at?new Date(s.next_check_at).toLocaleTimeString('zh-TW',{hour12:false}):'—';
+    byId('reason').textContent=[s.reason_text,s.cleanup_text,s.stop_confirmed?'模擬車況已確認關閉。':''].filter(Boolean).join(' ');
+    byId('start').disabled=!s.controls_enabled||s.active||['stopping','wait_final_stop'].includes(s.phase);
+    byId('stop').disabled=!s.controls_enabled;
+  }catch(e){byId('message').textContent='無法讀取模擬狀態。'}
+}
+async function action(path,body){
+  byId('message').textContent='';
+  try{await api(path,body);await refresh()}catch(e){byId('message').textContent=e.message}
+}
+byId('thresholdEnabled').onchange=()=>{byId('threshold').disabled=!byId('thresholdEnabled').checked};
+byId('controlForm').onsubmit=e=>{e.preventDefault();action('start',{total_minutes:Number(byId('duration').value),min_battery_percent:byId('thresholdEnabled').checked?Number(byId('threshold').value):null})};
+byId('stop').onclick=()=>action('stop',{});
+async function pollLocalStatus(){await refresh();setTimeout(pollLocalStatus,3000)}
+pollLocalStatus();
+</script></body></html>
