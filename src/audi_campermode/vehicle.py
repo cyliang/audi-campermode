@@ -11,6 +11,7 @@ from .backend import AudiBackend
 from .controller import BackendError, ControllerConfig, DispatchCancelled, CONFIRMATION_READ_OFFSETS
 from .market import ConnectionFailure, discover_market
 from .token_store import TokenStore
+from .account_reset import require_account_ready
 
 LIMITS = ControllerConfig()
 
@@ -30,6 +31,7 @@ def exclusive_runtime(directory, lock_name="runtime.lock"):
 
 
 def configured_vin(directory):
+    require_account_ready(directory)
     path = directory / "vehicle-id"
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)

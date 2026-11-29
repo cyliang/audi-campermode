@@ -114,5 +114,12 @@ class OperationStore:
         with self.lock, self.db:
             self.db.execute("DELETE FROM flags WHERE key='recovery'")
 
+    def clear_account_results(self):
+        """Retain deduplication tombstones so old requests cannot target a new VIN."""
+        with self.lock, self.db:
+            self.db.execute("UPDATE operations SET state='failed',result=?",
+                            (json.dumps({'error': {'code': 'account_reset'}}),))
+            self.db.execute("DELETE FROM flags WHERE key='recovery'")
+
     def close(self):
         self.db.close()

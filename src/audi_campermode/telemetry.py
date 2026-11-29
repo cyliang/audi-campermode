@@ -268,3 +268,14 @@ class SnapshotStore:
         with self._lock:
             if self._db is not None:
                 self._db.close()
+                self._db = None
+
+    def discard(self):
+        """Invalidate even references captured by a concurrent snapshot request."""
+        with self._lock:
+            self.close()
+            self._items.clear()
+            self._observation = None
+            self._restored.clear()
+            self._key = secrets.token_bytes(32)
+            self._binding = self._private_value = ''

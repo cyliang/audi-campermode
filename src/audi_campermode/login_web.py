@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from .auth0 import LOGOUT, REDIRECT, AudiAuth0, auth_status
 from .market import ConnectionFailure, discover_market
 from .vehicle import exclusive_runtime
+from .account_reset import require_account_ready
 
 
 class LoginFlow:
@@ -44,6 +45,7 @@ class LoginFlow:
 
     def begin(self, request, origin):
         with self.lock:
+            require_account_ready(self.directory)
             auth = AudiAuth0(discover_market(), self.directory)
             target, state, verifier = auth.authorization()
             browser_key = secrets.token_urlsafe(32)
@@ -55,6 +57,7 @@ class LoginFlow:
 
     def finish(self, request, query, *, loopback):
         with self.lock:
+            require_account_ready(self.directory)
             if self.pending is None:
                 return self.page(request, "沒有等待中的 Audi 登入。請重新開啟官方登入。", 409)
             auth, state, verifier, expires, browser_key = self.pending

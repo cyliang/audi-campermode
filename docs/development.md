@@ -14,7 +14,7 @@ python3 -m venv .venv
 ```
 
 開啟 <http://localhost:8080/> 設定 VIN 並登入。Ctrl-C 停止服務，資料保存在 `.private/`。
-`--data-dir` 可指定其他私密目錄；更換車輛使用新的資料目錄。
+`--data-dir` 可指定其他私密目錄；更換車輛可在面板的「帳號與授權」重設車輛與登入。
 
 ## 修改程式
 

@@ -5,10 +5,11 @@
 .live-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0}.reading{border-top:2px solid var(--blue);padding-top:8px}.reading strong{display:block;font-size:27px;font-weight:500}.reading time{display:block;color:var(--muted);font-size:13px}.live-actions{display:flex;gap:8px;flex-wrap:wrap}.live-actions .stop{width:auto;margin:0}summary{padding:16px 0;color:var(--blue);cursor:pointer}#liveResult{min-height:1.6em;margin-bottom:0}#liveResult:empty,#snapshotWarnings:empty,#snapshotProgress:empty{display:none}@media(max-width:480px){.live-grid{gap:12px}.live-actions button{flex:1 1 44%;padding-inline:8px}}
 .buttons .stop{margin-top:0;width:auto}.toggle{display:flex;align-items:center;gap:10px}.toggle input{width:auto;min-height:0}.stop-status{font-weight:600}
 #accountSettings{margin-top:24px;border-top:1px solid var(--line)}#accountSettings .account{padding-bottom:16px}
+.login-action{display:inline-flex;align-items:center;min-height:46px;background:var(--blue);border-color:var(--blue);color:white;text-decoration:none;white-space:nowrap}#accountResetArea{padding:0 0 16px}#accountReset{width:auto;margin-top:8px}#accountResetMessage{margin-bottom:0}
 
 #fullVehicle{border-top:3px solid var(--blue)}.vehicle-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.vehicle-heading h2{margin:0}.vehicle-heading span{font-size:12px;color:var(--muted)}.snapshot-warning{color:#84551a}#snapshotMeta{margin-bottom:8px}#snapshotProgress{min-height:1em}.vehicle-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}.vehicle-card{padding:18px;background:#f3f7f8;border-radius:12px;min-width:0}.vehicle-card h3{margin:0 0 14px;font-size:17px;color:var(--blue)}.vehicle-metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.vehicle-metric{min-width:0;padding:10px 0;border-top:1px solid var(--line)}.vehicle-metric-label{color:var(--muted);font-size:13px}.vehicle-metric strong{display:block;font-size:22px;font-weight:550;overflow-wrap:anywhere}.vehicle-metric time{display:block;font-size:12px;color:var(--muted);margin-top:4px}.vehicle-metric[data-quality="unrecognized"] strong,.vehicle-metric[data-quality="invalid"] strong{color:#84551a;font-size:17px}.vehicle-details summary{font-size:13px;padding:12px 0}.vehicle-detail{border-top:1px solid var(--line);padding:10px 0;font-size:13px;overflow-wrap:anywhere}.vehicle-detail time{display:block;margin-top:5px;color:var(--muted);font-size:12px}.vehicle-empty{font-size:14px;color:var(--muted)}#snapshotRetry{margin-top:8px}@media(max-width:600px){.vehicle-cards{grid-template-columns:1fr}.vehicle-heading{display:block}.vehicle-card{padding:16px}}
 </style></head><body><main>
-<header><div><div class="eyebrow">AUDI · TAIWAN</div><h1>Camper mode</h1></div><span class="badge" id="mode">尚未連線</span></header>
+<header><div><div class="eyebrow">AUDI · TAIWAN</div><h1>Camper mode</h1></div><div><span class="badge" id="mode">尚未連線</span><a class="badge login-action" id="loginAction" href="/audi/start" hidden>登入 Audi</a></div></header>
 <section id="vehicleSetup" hidden>
   <h2>設定車輛</h2>
   <p class="note" id="vehicleSetupHelp">先輸入車身號碼（VIN），再登入 Audi。VIN 儲存後不再顯示。</p>
@@ -57,16 +58,17 @@
   <p class="note">重新啟動服務不會恢復露營模式。</p>
 </section>
 <p class="error" role="status" id="message"></p>
-<details id="accountSettings"><summary>帳號與授權</summary><div class="account"><div><h2>Audi 帳號</h2><p class="note" id="audiStatus">讀取會話狀態中</p></div><a href="/audi">Audi 登入與重新授權</a></div></details>
+<details id="accountSettings"><summary>帳號與授權</summary><div class="account"><div><h2>Audi 帳號</h2><p class="note" id="audiStatus">讀取會話狀態中</p></div><a href="/audi">Audi 登入與重新授權</a></div><div id="accountResetArea" hidden><p class="note">重設會清除本服務儲存的 VIN、Audi 登入與車況資料，之後可重新設定車輛。車輛空調不受影響。</p><button type="button" class="stop" id="accountReset" disabled>重設車輛與登入</button><p class="note" id="accountResetAvailability"></p><p class="error" role="status" id="accountResetMessage"></p></div></details>
 </main><script>
 let csrf='';const byId=id=>document.getElementById(id);const phases={preflight:'檢查車輛狀態',send_stop:'準備停止空調',wait_final_stop:'等待最後停止確認',idle:'尚未啟動',stopping:'等待停止確認',starting:'等待運作確認',running:'空調運作中',stopped:'已停止',error:'需要處理',wait_stop:'等待停止確認',wait_start:'等待運作確認',failed:'需要處理'};
 Object.assign(phases,{waiting_expiry:'等待剩餘時間歸零，再開啟下一輪',wait_expiry_refresh:'歸零後更新電量與車況',restarting:'正在立即重開空調',wait_refresh:'更新車況並檢查空調',wait_initial_refresh:'更新接管或啟動前車況',wait_start:'等待新的 ON 與剩餘時間',running:'露營模式運作中'});
 const reasons={manual:'已手動取消',shutdown:'服務結束',duration:'總時長已到期',battery:'已達停止電量',battery_unknown:'無法確認電池電量',battery_stale:'電池資料過舊',vehicle_stopped:'車輛已由外部停止',status_stale_or_unknown:'車輛資料過舊或未知',status_unavailable:'無法取得車輛狀態',confirmation_timeout:'等候車輛確認逾時',command_uncertain:'開關請求結果不明',command_failed:'開關請求失敗',authorization_blocked:'Audi 授權遭拒，已停止重試',control_rejected:'目前狀態或設定不允許此操作',operation_failed_check_status:'操作失敗，請查看執行狀態'};
 Object.assign(reasons,{timestamped_off_required:'請先確認空調已關閉，再開始露營模式',operation_failed:'無法保存或處理操作狀態，請確認空調狀態',confirm_stop_before_retry:'上次操作尚未確認停止，請先關閉空調'});
 let trackedOperations=false;
+let accountResetPending=false,viewGeneration=0;
 const pendingRequests=new Map();
 async function api(path,body){
-  const key=body&&path!=='vehicle/configure'?path+JSON.stringify(body):null;
+  const key=body&&!['vehicle/configure','vehicle/reset'].includes(path)?path+JSON.stringify(body):null;
   let payload=body;
   if(key&&trackedOperations){
     if(!pendingRequests.has(key)){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);pendingRequests.set(key,Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''))}
@@ -101,14 +103,14 @@ let vehicleSetupPending=false;
 function showVehicleSetup(state){
   const configured=state.vehicle?.vehicle_configured===true;
   byId('vehicleSetup').hidden=!state.vehicle||configured;
-  const busy=!!state.vehicle?.operation||!!state.vehicle?.stop_pending||!!state.connect?.active_operations?.length;
+  const busy=accountResetPending||!!state.connect?.account_reset_pending||!!state.vehicle?.operation||!!state.vehicle?.stop_pending||!!state.connect?.active_operations?.length;
   byId('vehicleSetupSave').disabled=!csrf||vehicleSetupPending||busy;
   byId('vehicleVin').disabled=vehicleSetupPending||busy;
   return configured;
 }
 function showVehicle(vehicle, authorized){
   const configured=vehicle?.vehicle_configured===true;
-  byId('mode').textContent=!configured?'尚未設定車輛':authorized?'實車模式':'尚未登入 Audi';
+  byId('mode').textContent=!configured?'尚未設定車輛':'實車模式';
   byId('liveCamper').hidden=!configured||!vehicle?.camper_enabled;
   byId('live').hidden=!configured;
   if(!vehicle||!configured)return;
@@ -122,7 +124,7 @@ function showVehicle(vehicle, authorized){
   showCamper(vehicle,authorized);
   const result=vehicle.result;
   let detail='';
-  if(!authorized)detail='請先從 Audi 帳號頁連結或重新授權。';
+  if(!authorized)detail='請按右上角登入 Audi，或重新授權。';
   else if(vehicle.stop_pending)detail='已要求關閉。正在取消尚未送出的啟動或確認車輛關閉。';
   else if(vehicle.operation)detail=livePending[vehicle.operation];
   else if(result?.error){
@@ -293,17 +295,49 @@ function showFullVehicle(state){
 }
 byId('snapshotRetry').onclick=()=>loadFullVehicle();
 
+function showAccount(state,authorized,needsLogin){
+  byId('mode').hidden=!authorized;
+  byId('loginAction').hidden=authorized;
+  byId('loginAction').textContent=needsLogin?'重新登入 Audi':'登入 Audi';
+  const resetIncomplete=!!state.connect?.account_reset_pending;
+  const busy=!!state.vehicle?.operation||!!state.vehicle?.stop_pending||!!state.connect?.active_operations?.length;
+  byId('accountResetArea').hidden=!state.vehicle||!(state.vehicle.vehicle_configured||state.audi?.has_tokens||resetIncomplete);
+  byId('accountReset').disabled=!csrf||accountResetPending||busy;
+  byId('accountResetAvailability').textContent=busy?'請先等待目前操作或露營會話結束，再重設。':resetIncomplete?'上次重設未完成，請再次按下重設。':'';
+  if(resetIncomplete)byId('accountSettings').open=true;
+}
 async function refresh(){
+  if(accountResetPending)return;
+  const generation=viewGeneration;
   try{
-    const s=await api('status');csrf=s.csrf;trackedOperations=!!s.connect;const a=s.audi||{};
+    const s=await api('status');if(generation!==viewGeneration)return;csrf=s.csrf;trackedOperations=!!s.connect;const a=s.audi||{};
     const needsLogin=a.blocked||a.refresh_outcome_unknown||a.exchange_outcome_unknown;
     byId('audiStatus').textContent=a.unavailable?'無法讀取會話狀態':needsLogin?'Audi 會話需要重新授權':a.has_tokens?'已有 Audi 會話，憑證到期會自動更新':'尚未連結 Audi 帳號';
     showVehicleSetup(s);
     showVehicle(s.vehicle,a.has_tokens&&!needsLogin);
+    showAccount(s,a.has_tokens&&!needsLogin,needsLogin);
     showFullVehicle(s);
   }catch(e){message('無法讀取狀態，請檢查本機服務。')}
 }
 async function action(path,body){message('');const camper=path.startsWith('camper/');if(camper)byId('camperRequestError').hidden=true;try{await api(path,body);await refresh()}catch(e){const text='操作未完成：'+(reasons[e.message]||e.message);message(text);if(camper){byId('camperRequestError').textContent=text;byId('camperRequestError').hidden=false}}}
+byId('accountReset').onclick=async()=>{
+  if(accountResetPending||byId('accountReset').disabled)return;
+  if(!window.confirm('確定重設車輛與登入？\n\n這會清除本服務儲存的 VIN、Audi 登入與車況資料，需要重新設定車輛並登入。車輛空調不受影響。'))return;
+  accountResetPending=true;viewGeneration++;
+  fullState.generation++;fullState.id=null;fullState.entries=[];
+  byId('snapshotGroups').replaceChildren();byId('fullVehicle').hidden=true;
+  byId('accountResetMessage').textContent='';
+  for(const button of document.querySelectorAll('button'))button.disabled=true;
+  try{
+    await api('vehicle/reset',{confirmed:true});
+    window.location.reload();
+  }catch(error){
+    byId('accountResetMessage').textContent=error.message;
+    accountResetPending=false;
+    byId('snapshotRetry').disabled=false;
+    await refresh();
+  }
+};
 byId('vehicleSetupForm').onsubmit=async event=>{
   event.preventDefault();
   if(vehicleSetupPending)return;

@@ -40,7 +40,7 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
         raise ValueError("exactly_one_backend_required")
     csrf = secrets.token_urlsafe(32)
     page = Path(__file__).with_name("dashboard.html" if vehicle is not None else "simulation.html").read_text()
-    login = LoginFlow(directory) if audi_enabled else None
+    login = (connect.login if connect is not None else LoginFlow(directory)) if audi_enabled else None
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "CamperMode"
@@ -71,6 +71,11 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
             return origins.get(self.headers.get("Host", "").lower())
 
         def status(self):
+            if connect is not None:
+                state = connect.status()
+                return {"connect": state, "csrf": csrf, "audi": state['audi'],
+                        "vehicle": state.get('vehicle'),
+                        **(service.status() if service is not None else {"backend": "audi", "market": "TW/zh"})}
             try:
                 audi = auth_status(directory) if vehicle is not None else {}
             except (OSError, ValueError, TypeError, KeyError):
@@ -88,6 +93,7 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
                 message = {
                     "runtime_already_running": "有車輛操作進行中。結束後請重新開始 Audi 登入。",
                     "access_denied": "Audi 拒絕這次授權。可從此頁重新開始。",
+                    "account_reset_incomplete": "帳號重設未完成，請返回面板再次重設。",
                 }.get(error.code, "Audi 登入未完成。請重新開啟官方登入。")
                 return login.page(self, message, 409)
             except (OSError, ValueError, TypeError, KeyError):
@@ -141,13 +147,14 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
                 # browser hides the Origin header.
                 return self.login_request(lambda: login.paste(self))
             setup_action = self.path == "/api/vehicle/configure"
+            reset_action = self.path == "/api/vehicle/reset"
             vehicle_action = self.path in {"/api/vehicle/read", "/api/vehicle/refresh",
                                            "/api/vehicle/start", "/api/vehicle/stop"}
             camper_action = self.path in {"/api/camper/start", "/api/camper/stop", "/api/camper/update"}
-            if (vehicle_action or camper_action or setup_action) and (vehicle is None or source not in (None, origin)):
+            if (vehicle_action or camper_action or setup_action or reset_action) and (vehicle is None or source not in (None, origin)):
                 return self.respond(403, {"error": "vehicle_action_unavailable"})
             simulation_action = service is not None and self.path in {"/api/start", "/api/stop"}
-            if not vehicle_action and not camper_action and not setup_action and not simulation_action:
+            if not vehicle_action and not camper_action and not setup_action and not reset_action and not simulation_action:
                 return self.respond(404, {"error": "not_found"})
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 return self.respond(415, {"error": "json_required"})
@@ -163,6 +170,24 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
                     raise ValueError
             except (ValueError, UnicodeError):
                 return self.respond(400, {"error": "invalid_request"})
+            if reset_action:
+                if set(body) != {'confirmed'} or body['confirmed'] is not True:
+                    return self.respond(400, {'error': 'account_reset_confirmation_required',
+                                              'message': describe('account_reset_confirmation_required')})
+                if connect is None:
+                    return self.respond(503, {'error': 'account_reset_failed',
+                                              'message': describe('account_reset_failed')})
+                try:
+                    result = connect.reset_vehicle()
+                except (ValueError, ConnectionFailure) as error:
+                    code = error.code if isinstance(error, ConnectionFailure) else str(error)
+                    busy = code in {'vehicle_busy', 'runtime_already_running', 'service_stopping'}
+                    code = code if busy else 'account_reset_failed'
+                    return self.respond(409 if busy else 503, {'error': code, 'message': describe(code)})
+                except Exception:
+                    return self.respond(503, {'error': 'account_reset_failed',
+                                              'message': describe('account_reset_failed')})
+                return self.respond(200, result)
             if setup_action:
                 if connect is None:
                     return self.respond(503, {"error": "vehicle_setup_unavailable",
@@ -177,7 +202,8 @@ def build_handler(service, directory, origins, *, audi_enabled=False, vehicle=No
                     code = error.code if isinstance(error, ConnectionFailure) else str(error)
                     failures = {
                         "invalid_vehicle_id": (400, "請輸入完整的 17 碼 VIN。"),
-                        "configured_vin_differs": (409, "已設定車輛，無法在此切換 VIN。"),
+                        "configured_vin_differs": (409, "已設定車輛，請先在帳號與授權中重設。"),
+                        "account_reset_incomplete": (409, "帳號重設未完成，請先再次重設。"),
                         "vehicle_busy": (409, "有車輛操作進行中，請稍後再試。"),
                         "runtime_already_running": (409, "有車輛操作進行中，請稍後再試。"),
                         "service_stopping": (409, "服務正在停止，請稍後再試。"),

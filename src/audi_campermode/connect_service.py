@@ -7,10 +7,13 @@ import threading
 import uuid
 
 from .auth0 import auth_status
+from .account_reset import MARKER, clear_account_data, remove_private_file, reset_pending
+from .config import private_write
+from .login_web import LoginFlow
 from .operations import OperationStore, valid_id
 from .service import Service
 from .telemetry import SnapshotStore
-from .vehicle import configure_vehicle, configured_vin
+from .vehicle import configure_vehicle, configured_vin, exclusive_runtime
 
 STOP_COMMANDS = {'stop', 'camper_stop', 'simulation_stop'}
 ERRORS = {'vehicle_busy','service_stopping','camper_unavailable','session_not_editable',
@@ -25,6 +28,16 @@ class ConnectService:
         self.directory, self.origin = directory, origin.rstrip("/")
         self.mode = 'live' if vehicle else 'simulation'
         self.store = OperationStore(directory / 'operations' / self.mode)
+        self.login = LoginFlow(directory) if vehicle else None
+        if vehicle and reset_pending(directory):
+            try:
+                with exclusive_runtime(directory):
+                    clear_account_data(directory, self.store)
+                    remove_private_file(directory, MARKER)
+            except BaseException:
+                self.store.close()
+                raise
+            vehicle.vehicle_configured = False
         identity = ''
         if vehicle:
             try:
@@ -78,19 +91,55 @@ class ConnectService:
             self.vehicle.vehicle_configured = True
             return {'vehicle_configured': True}
 
+    def reset_vehicle(self):
+        """Clear local identity and login while preserving MCP access and request IDs."""
+        if self.vehicle is None:
+            raise ValueError('vehicle_setup_unavailable')
+        with self.login.lock, self.lock, self.vehicle._lock:
+            if self.vehicle._closing:
+                raise ValueError('service_stopping')
+            if (self.pending or self.vehicle._operation is not None or self.vehicle._stop_pending
+                    or (self.vehicle._worker is not None and self.vehicle._worker.is_alive())):
+                raise ValueError('vehicle_busy')
+            with exclusive_runtime(self.directory):
+                private_write(self.directory / MARKER, '1\n')
+                self.login.pending = None
+                self._vehicle_setup_failed = True
+                self.vehicle.vehicle_configured = False
+                self.snapshots.discard()
+                self.vehicle.snapshot_id = None
+                self.vehicle._observation = None
+                self.vehicle._observation_restored = False
+                self.vehicle._result = None
+                self.vehicle._camper = None
+                self.vehicle._camper_params = None
+                self.vehicle._camper_done = False
+                clear_account_data(self.directory, self.store)
+                replacement = SnapshotStore(directory=self.directory / 'telemetry' / self.mode,
+                                            binding=hashlib.sha256(b'').hexdigest())
+                if replacement.storage_error:
+                    replacement.close()
+                    raise ValueError('account_reset_failed')
+                self.snapshots = self.vehicle.snapshots = replacement
+                remove_private_file(self.directory, MARKER)
+                self._vehicle_setup_failed = False
+                self.storage_failed = False
+            return {'vehicle_configured': False, 'account_reset': True}
+
     def status(self):
-        state = self.vehicle.status() if self.vehicle else self.simulation.status()
-        try:
-            auth = auth_status(self.directory) if self.vehicle else {}
-        except Exception:
-            auth = {'unavailable': True}
         with self.lock:
+            state = self.vehicle.status() if self.vehicle else self.simulation.status()
+            try:
+                auth = auth_status(self.directory) if self.vehicle else {}
+            except Exception:
+                auth = {'unavailable': True}
             return {'mode': self.mode, 'market': 'TW/zh', **({'vehicle':state} if self.vehicle else {'simulation':state}), 'audi': auth,
                     'active_operations': [{'operation_id': k, 'command': v['command'], 'source': v['source']}
                                           for k,v in self.pending.items()],
                     'snapshot': self.snapshots.metadata(state.get('snapshot_id')),
                     'telemetry_storage_failed':self.snapshots.storage_error,
                     'operation_storage_failed': self.storage_failed,
+                    'account_reset_pending': bool(self.vehicle and reset_pending(self.directory)),
                     'recovery_required': self.storage_failed or self.store.recovery_required()}
 
     def capabilities(self):
@@ -167,6 +216,8 @@ class ConnectService:
             raise ValueError('unsupported_control')
         request_id = uuid.uuid4().hex if request_id is None else request_id
         with self.lock:
+            if self.vehicle and reset_pending(self.directory):
+                raise ValueError('account_reset_incomplete')
             if self._vehicle_setup_failed and command not in STOP_COMMANDS:
                 raise ValueError('configure_vehicle_first')
             try:

@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from .market import AUTH0_TOKEN_URL, MYAUDI_API_HEADERS, ConnectionFailure, JsonTransport
 from .token_session import TokenSession
 from .token_store import TokenStore
+from .account_reset import reset_pending
 
 # #905 uses this public identifier for its Auth0 issuer when the market omits it.
 PUBLIC_CLIENT = "09b6cbec-cd19-4589-82fd-363dfa8c24da@apps_vw-dilab_com"
@@ -61,7 +62,7 @@ class AudiAuth0:
 
 def auth_status(directory):
     path = directory / "auth0" / "tokens.json"
-    state = TokenStore(path).load() if path.exists() else {}
+    state = TokenStore(path).load() if path.exists() and not reset_pending(directory) else {}
     return {
         "has_tokens": bool(state.get("tokens", {}).get("access_token")),
         "blocked": bool(state.get("block")),
