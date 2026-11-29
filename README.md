@@ -4,6 +4,12 @@
 支援台灣市場，需有已綁定車輛且可使用遠端空調的 myAudi 帳號。
 已確認可用車型為 Audi A6 Avant e-tron；可用功能依車型與 Audi Connect 服務而異。
 
+## 介面預覽
+
+| 車況與空調 | 車況重點 | 露營模式 |
+| --- | --- | --- |
+| [<img src="docs/images/vehicle-climate.jpg" alt="車況與空調面板，顯示空調狀態、電池電量及單次開關操作" width="280">](docs/images/vehicle-climate.jpg) | [<img src="docs/images/vehicle-status.jpg" alt="車況重點面板，顯示門鎖、充電狀態與預估續航" width="280">](docs/images/vehicle-status.jpg) | [<img src="docs/images/camper-mode.jpg" alt="露營模式運作中的狀態、總時長上限與停止電量設定" width="280">](docs/images/camper-mode.jpg) |
+
 ## Docker 安裝
 
 需要已啟動的 Docker 與 Compose v2.1.1 以上版本，支援 amd64／arm64。
